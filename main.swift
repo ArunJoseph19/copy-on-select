@@ -10,7 +10,13 @@ let dragThreshold: CGFloat = 5
 let copyDelay = 0.15
 let keyC: CGKeyCode = 8
 
+// Marks the Cmd+C this app presses itself, so it is not mistaken for yours.
+let ownEventTag: Int64 = 0x436F7053
+
 var downPoint = CGPoint.zero
+// Set by a Cmd+C you press yourself: the next selection is left alone, so you can
+// select text to paste over without losing what you copied.
+var skipNextSelection = false
 var eventTap: CFMachPort?
 
 func selectedText() -> String? {
@@ -30,6 +36,7 @@ func pressCopy() {
     for isDown in [true, false] {
         let event = CGEvent(keyboardEventSource: source, virtualKey: keyC, keyDown: isDown)
         event?.flags = .maskCommand
+        event?.setIntegerValueField(.eventSourceUserData, value: ownEventTag)
         event?.post(tap: .cghidEventTap)
     }
 }
@@ -49,18 +56,28 @@ func copySelection() {
     pressCopy()
 }
 
-let onMouse: CGEventTapCallBack = { _, type, event, _ in
+let onEvent: CGEventTapCallBack = { _, type, event, _ in
     switch type {
     case .tapDisabledByTimeout, .tapDisabledByUserInput:
         if let tap = eventTap { CGEvent.tapEnable(tap: tap, enable: true) }
     case .leftMouseDown:
         downPoint = event.location
+    case .keyDown:
+        let isCopy = event.getIntegerValueField(.keyboardEventKeycode) == Int64(keyC)
+            && event.flags.intersection([.maskCommand, .maskControl, .maskAlternate]) == .maskCommand
+        if isCopy && event.getIntegerValueField(.eventSourceUserData) != ownEventTag {
+            skipNextSelection = true
+        }
     case .leftMouseUp:
         let up = event.location
         let clicks = event.getIntegerValueField(.mouseEventClickState)
         let dragged = abs(up.x - downPoint.x) > dragThreshold || abs(up.y - downPoint.y) > dragThreshold
         if dragged || clicks >= 2 {
-            DispatchQueue.main.asyncAfter(deadline: .now() + copyDelay) { copySelection() }
+            if skipNextSelection {
+                skipNextSelection = false
+            } else {
+                DispatchQueue.main.asyncAfter(deadline: .now() + copyDelay) { copySelection() }
+            }
         }
     default:
         break
@@ -69,9 +86,10 @@ let onMouse: CGEventTapCallBack = { _, type, event, _ in
 }
 
 func startTap() -> Bool {
-    let mask = CGEventMask(1 << CGEventType.leftMouseDown.rawValue | 1 << CGEventType.leftMouseUp.rawValue)
+    let mask = CGEventMask(1 << CGEventType.leftMouseDown.rawValue | 1 << CGEventType.leftMouseUp.rawValue
+        | 1 << CGEventType.keyDown.rawValue)
     guard let tap = CGEvent.tapCreate(tap: .cgSessionEventTap, place: .headInsertEventTap, options: .listenOnly,
-                                      eventsOfInterest: mask, callback: onMouse, userInfo: nil)
+                                      eventsOfInterest: mask, callback: onEvent, userInfo: nil)
     else { return false }
     eventTap = tap
     let source = CFMachPortCreateRunLoopSource(kCFAllocatorDefault, tap, 0)

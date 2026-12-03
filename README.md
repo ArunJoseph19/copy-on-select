@@ -37,7 +37,17 @@ It starts working within two seconds. There is no window and no menu bar icon.
 
 On mouse-up after a drag or a multi-click, it asks the frontmost app for its selected text through the macOS Accessibility API and puts that on the clipboard. Apps that do not report a selection (some browsers and Electron apps) get a Cmd+C pressed for them instead.
 
-Finder is skipped, so dragging files does not copy them.
+It does nothing while Finder is in front, so dragging files around does not put them on the clipboard.
+
+## Keeping something you copied
+
+Press Cmd+C yourself and the next selection is left alone. That lets you copy something, select other text, and paste over it:
+
+1. Select the text you want and press Cmd+C.
+2. Select the text you want to replace. This selection is not copied.
+3. Paste.
+
+After that one selection, copying on select carries on as normal.
 
 ## Update
 
@@ -76,7 +86,7 @@ Edit, then run `./build.sh` again.
 
 ## Known limits
 
-- Selecting text to paste over it replaces what was on the clipboard. Paste first, or use a clipboard history app.
+- Selecting text to paste over it replaces what was on the clipboard, unless you pressed Cmd+C first (see above).
 - Selections made with the keyboard (Shift and arrow keys) are not copied.
 - Dragging something that is not text, such as a slider, can trigger a Cmd+C.
 - Password fields do not report their contents, so nothing is copied from them.
