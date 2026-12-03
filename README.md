@@ -1,6 +1,6 @@
 # copy-on-select
 
-<img src="icon/icon.png" width="128" alt="A mouse pointer drag-selecting a Mobius strip">
+<img src="icon/icon.png" width="128" alt="A mouse pointer on a Mobius strip">
 
 A tiny macOS background app: whatever you select with the mouse is copied to the clipboard.
 
