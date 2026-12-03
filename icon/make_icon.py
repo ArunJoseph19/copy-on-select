@@ -4,7 +4,7 @@ import math
 import pathlib
 
 SIZE = 1024
-CX, CY, SCALE = 468, 478, 188
+CX, CY, SCALE = 462, 468, 216
 R, HALF_WIDTH = 1.0, 0.44
 SEGMENTS, BANDS = 180, 6
 TILT = math.radians(62)
@@ -40,7 +40,7 @@ for i in range(SEGMENTS):
         lit = abs(sum(n[k] * LIGHT[k] for k in range(3)))
         # Cyan through blue to violet around the loop, so the single side reads as one band.
         hue = 0.50 + 0.26 * (0.5 - 0.5 * math.cos(u0))
-        r, g, b = colorsys.hsv_to_rgb(hue, 0.62 - 0.25 * lit, 0.42 + 0.58 * lit)
+        r, g, b = colorsys.hsv_to_rgb(hue, 0.80 - 0.38 * lit, 0.60 + 0.40 * lit)
         colour = f"#{int(r * 255):02x}{int(g * 255):02x}{int(b * 255):02x}"
         depth = sum(c[2] for c in corners) / 4
         path = " ".join(f"{CX + c[0] * SCALE:.1f},{CY + c[1] * SCALE:.1f}" for c in corners)
@@ -52,28 +52,24 @@ strip = "\n".join(
     for _, p, c in quads
 )
 
-SEL = (172, 288, 748, 662)  # left, top, right, bottom of the selection box
+SEL = (112, 246, 810, 690)  # left, top, right, bottom of the selection box
 ARROW = [(0, 0), (0, 16.2), (4.4, 12.3), (7.3, 18.7), (10.0, 17.5), (7.2, 11.3), (12.7, 11.3)]
-ARROW_SCALE = 10.6
+ARROW_SCALE = 12.4
 arrow = " ".join(f"{SEL[2] + x * ARROW_SCALE:.1f},{SEL[3] + y * ARROW_SCALE:.1f}" for x, y in ARROW)
 
 svg = f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {SIZE} {SIZE}" width="{SIZE}" height="{SIZE}">
 <defs>
-  <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
-    <stop offset="0" stop-color="#232a3d"/><stop offset="1" stop-color="#0d111c"/>
-  </linearGradient>
   <filter id="soft" x="-20%" y="-20%" width="140%" height="140%">
-    <feGaussianBlur stdDeviation="9"/>
+    <feGaussianBlur stdDeviation="10"/>
   </filter>
 </defs>
-<rect x="100" y="100" width="824" height="824" rx="186" fill="url(#bg)"/>
-<rect x="101.500" y="101.500" width="821" height="821" rx="184.500" fill="none" stroke="#ffffff" stroke-opacity="0.10" stroke-width="3"/>
-<rect x="{SEL[0]}" y="{SEL[1]}" width="{SEL[2] - SEL[0]}" height="{SEL[3] - SEL[1]}" rx="10" fill="#4f9dff" fill-opacity="0.17"/>
+<rect width="{SIZE}" height="{SIZE}" fill="#ffffff"/>
+<rect x="{SEL[0]}" y="{SEL[1]}" width="{SEL[2] - SEL[0]}" height="{SEL[3] - SEL[1]}" rx="12" fill="#2f7df6" fill-opacity="0.10"/>
 {strip}
-<rect x="{SEL[0]}" y="{SEL[1]}" width="{SEL[2] - SEL[0]}" height="{SEL[3] - SEL[1]}" rx="10" fill="none"
-      stroke="#8ec2ff" stroke-width="7" stroke-dasharray="26 17" stroke-linecap="round"/>
-<polygon points="{arrow}" transform="translate(5 12)" fill="#000000" fill-opacity="0.45" filter="url(#soft)"/>
-<polygon points="{arrow}" fill="#ffffff" stroke="#10131c" stroke-width="9" stroke-linejoin="round"/>
+<rect x="{SEL[0]}" y="{SEL[1]}" width="{SEL[2] - SEL[0]}" height="{SEL[3] - SEL[1]}" rx="12" fill="none"
+      stroke="#2f7df6" stroke-width="8" stroke-dasharray="28 18" stroke-linecap="round"/>
+<polygon points="{arrow}" transform="translate(5 12)" fill="#1b2a4a" fill-opacity="0.28" filter="url(#soft)"/>
+<polygon points="{arrow}" fill="#16181d" stroke="#ffffff" stroke-width="10" stroke-linejoin="round"/>
 </svg>
 """
 pathlib.Path(__file__).with_name("icon.svg").write_text(svg)
